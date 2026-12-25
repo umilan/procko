@@ -1,6 +1,6 @@
 # procko
 
-**GoPro Live v0.2.0**
+**GoPro Live v0.3.0**
 
 Live view and record button for GoPro Session cameras, in a browser on your Mac.
 
@@ -8,7 +8,18 @@ Live view and record button for GoPro Session cameras, in a browser on your Mac.
 2. Turn on the camera's Wi-Fi, close Quik on the phone, and join the camera's Wi-Fi on the Mac.
 3. In Terminal, go to this folder and run `node server.js`. The page opens at http://localhost:8082.
 
-## On an iPhone
+## On an iPhone, without a computer (test)
+
+`ios/live.py` runs in the free app a-Shell, on the phone itself. It needs no other packages.
+
+1. While online, in a-Shell: `curl -O https://umilan.github.io/procko/live.py`
+2. Join the camera's Wi-Fi in Settings, with Quik closed and mobile data off.
+3. In a-Shell: `python3 live.py`. Allow local network access if iOS asks.
+
+Stay in a-Shell, because iOS pauses it in the background. If something fails, press "Copy report" on the page.
+The file on the `gh-pages` branch is a copy of `ios/live.py`.
+
+## On an iPhone, through a Mac
 
 The Mac passes the video on, because Safari cannot receive the camera's stream itself.
 

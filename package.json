@@ -1,6 +1,6 @@
 {
   "name": "gopro-live",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "GoPro Session live view in a browser, built on goproh4",
   "main": "server.js",
