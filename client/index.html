@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoPro Live</title>
+<style>
+:root{--bg:#14171a;--panel:#1e2327;--panel-hover:#2a3036;--panel-active:#353d44;--text:#eef1f3;--muted:#9aa5ad;--line:#38414a;--ok:#5fd08a;--bad:#ff8a70;--rec:#c93636;--rec-hover:#d94848;--rec-active:#a82b2b;--border:2px solid var(--line)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/24px system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px}
+.view{position:relative;background:#000;aspect-ratio:848/480;border-radius:8px;overflow:hidden}
+canvas{width:100%;height:100%;display:block}
+.view p{position:absolute;inset:0;margin:0;padding:24px;display:grid;place-content:center;text-align:center;background:rgb(0 0 0/.72)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0}
+button{min-height:48px;padding:8px 24px;border:var(--border);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+button:hover{background:var(--panel-hover)}button:active{background:var(--panel-active)}
+button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+#rec{background:var(--rec);border-color:var(--rec)}#rec:hover{background:var(--rec-hover)}#rec:active{background:var(--rec-active)}
+button:disabled{opacity:.48;cursor:not-allowed}
+#cam{margin-left:auto}.ok{color:var(--ok)}.bad{color:var(--bad)}
+dl{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0 0 16px;padding:16px 0;border-block:var(--border)}
+dt{color:var(--muted);font-size:14px}dd{margin:0;font-size:24px;line-height:32px;font-variant-numeric:tabular-nums}
+ol{list-style:none;margin:0;padding:0;max-height:192px;overflow:auto;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+#msg{min-height:24px;margin:0 0 8px}footer{color:var(--muted);font-size:14px;margin-top:16px}
+@media(max-width:560px){dl{grid-template-columns:1fr 1fr}#cam{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<main>
+  <div class="view"><canvas id="v"></canvas><p id="wait">Connecting to the camera</p></div>
+  <div class="bar">
+    <button id="rec" disabled>Start recording</button>
+    <button id="again">Reconnect</button>
+    <span id="cam" role="status"></span>
+  </div>
+  <p id="msg" class="bad" role="alert"></p>
+  <dl>
+    <div><dt>Drops</dt><dd id="drops">0</dd></div>
+    <div><dt>Longest gap</dt><dd id="gap">0 s</dd></div>
+    <div><dt>Stable for</dt><dd id="stable">–</dd></div>
+    <div><dt>Battery</dt><dd id="bat">–</dd></div>
+  </dl>
+  <ol id="log"></ol>
+  <footer>GoPro Live <span id="ver"></span></footer>
+</main>
+<script src="jsmpg.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let s = null, busy = false;
+function connect() {
+  const ws = new WebSocket('ws://' + location.host);
+  const fresh = $('v').cloneNode(); $('v').replaceWith(fresh);
+  new jsmpeg(ws, { canvas: fresh, forceCanvas2D: true });
+  ws.onclose = () => setTimeout(connect, 1000);
+}
+connect();
+const clock = (ms) => { const t = Math.floor(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+const levels = { 0: 'Empty', 1: 'Low', 2: 'Half', 3: 'Full', 4: 'Charging' };
+function show() {
+  $('wait').hidden = s.video; $('wait').style.display = s.video ? 'none' : '';
+  $('wait').textContent = s.camera ? 'Camera found, waiting for video' : 'No camera. Join its Wi-Fi network and wake it up.';
+  $('cam').textContent = !s.camera ? 'Camera not found' : s.recording ? 'Recording' : 'Camera connected';
+  $('cam').className = s.camera ? 'ok' : 'bad';
+  $('rec').textContent = s.recording ? 'Stop recording' : 'Start recording';
+  $('rec').disabled = busy || !s.camera;
+  $('drops').textContent = s.drops;
+  $('gap').textContent = s.longestGap.toFixed(1) + ' s';
+  $('stable').textContent = s.since ? clock(Date.now() - s.since) : '–';
+  $('bat').textContent = s.camera ? (levels[s.battery] || '–') : '–';
+  $('ver').textContent = 'v' + s.version;
+  $('log').replaceChildren(...s.log.map((l) => { const li = document.createElement('li'); li.textContent = new Date(l.t).toLocaleTimeString() + '  ' + l.text; return li; }));
+}
+async function tick() {
+  try { s = await (await fetch('state')).json(); show(); }
+  catch { $('wait').style.display = ''; $('wait').textContent = 'GoPro Live is not running. Start it again in Terminal.'; $('rec').disabled = true; }
+}
+async function act(name) {
+  busy = true; $('msg').textContent = ''; $('rec').disabled = true;
+  try {
+    const r = await fetch('do/' + name, { method: 'POST', headers: { 'X-GoPro-Live': '1' } }), j = await r.json();
+    if (!r.ok) throw new Error(j.error); s = j;
+  } catch (e) { $('msg').textContent = e.message; }
+  busy = false; if (s) show();
+}
+$('rec').onclick = () => act(s.recording ? 'stop' : 'start');
+$('again').onclick = () => act('reconnect');
+setInterval(tick, 1000); tick();
+</script>
+</body>
+</html>
