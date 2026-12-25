@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoPro Live: Session live view on your Mac</title>
+<meta name="description" content="Live view and a record button for GoPro Session cameras, in a browser on your Mac. Reconnects when the video drops.">
+<style>
+:root{--bg:#f3f5f4;--text:#14171a;--muted:#525c63;--line:#c5cdd0;--code:#14171a;--code-text:#eef1f3;--code-hover:#2a3036;--code-active:#404a52;--rec:#b92f2f;--rec-hover:#a02525;--rec-active:#821c1c;--on-rec:#fff;--border:2px solid var(--line)}
+@media(prefers-color-scheme:dark){:root{--bg:#14171a;--text:#eef1f3;--muted:#a5b0b7;--line:#38414a;--code:#23292e;--code-hover:#343c43;--code-active:#465059}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:18px/28px system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:64px 24px}
+.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:48px;align-items:center}
+h1{font-size:56px;line-height:56px;letter-spacing:-.03em;margin:0 0 24px;text-wrap:balance}
+h2{font-size:28px;line-height:32px;margin:0 0 24px}
+p{margin:0 0 16px;max-width:64ch}
+a{color:inherit;text-underline-offset:4px;cursor:pointer}a:hover{text-decoration-thickness:2px}a:active{color:var(--muted)}
+.go{display:inline-block;margin-top:8px;padding:8px 24px;line-height:32px;border-radius:8px;background:var(--rec);color:var(--on-rec);font-weight:600;text-decoration:none}
+.go:hover{background:var(--rec-hover)}.go:active{background:var(--rec-active);color:var(--on-rec)}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+figure{margin:0}img{display:block;width:100%;height:auto;border-radius:8px}
+figcaption,footer{color:var(--muted);font-size:14px;line-height:24px}figcaption{margin-top:8px}
+section{margin-top:64px;padding-top:32px;border-top:var(--border)}
+ol{margin:0;padding-left:24px}li{margin-bottom:24px;padding-left:8px}
+.cmd{display:flex;gap:8px;align-items:center;margin-top:8px;padding:8px 8px 8px 16px;border-radius:8px;background:var(--code);color:var(--code-text)}
+pre{flex:1;min-width:0;margin:0;overflow-x:auto;font:14px/24px ui-monospace,Menlo,monospace}
+button{flex:none;min-width:80px;min-height:40px;padding:8px 16px;border:0;border-radius:8px;background:var(--code-hover);color:inherit;font:600 14px/24px system-ui,sans-serif;cursor:pointer}
+button:hover{background:var(--code-active)}button:active{background:var(--code)}
+.cmd :focus-visible{outline-color:var(--code-text)}
+dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:16px 24px;margin:0}dt{font-weight:600}dd{margin:0}
+@media(max-width:760px){main{padding:32px 16px}.top{grid-template-columns:minmax(0,1fr);gap:32px}h1{font-size:40px;line-height:40px}dl{grid-template-columns:minmax(0,1fr);gap:0}dd{margin-bottom:16px}section{margin-top:48px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>GoPro Session live view on your Mac</h1>
+      <p>GoPro Live shows the camera's picture in your browser, starts and stops recording, and reconnects when the video drops.</p>
+      <a class="go" href="#setup">Set it up</a>
+    </div>
+    <figure><img src="screenshot.jpg" width="968" height="736" alt="GoPro Live showing a test picture, a stop recording button, and counters for drops, longest gap, stable time and battery"><figcaption>Shown with a simulated camera.</figcaption></figure>
+  </div>
+  <section id="setup">
+    <h2>Set it up</h2>
+    <ol>
+      <li>While you are online, install Node and FFmpeg with <a href="https://brew.sh">Homebrew</a>.<div class="cmd"><pre>brew install node ffmpeg</pre><button>Copy</button></div></li>
+      <li>Get the app. Everything it needs is included, so don't run <code>npm install</code>.<div class="cmd"><pre>git clone -b gopro-live https://github.com/umilan/procko
+cd procko</pre><button>Copy</button></div></li>
+      <li>Close Quik on your phone. Turn on the camera's Wi-Fi and join it from the Mac. The Mac has no internet while it is connected.</li>
+      <li>Start the app. It opens at localhost:8082.<div class="cmd"><pre>node server.js</pre><button>Copy</button></div></li>
+    </ol>
+    <p>If macOS asks about local network access or incoming connections, allow it.</p>
+  </section>
+  <section>
+    <h2>Find out why the preview drops</h2>
+    <p>Leave the page open near the camera for 5 to 10 minutes, then check the drop counter.</p>
+    <dl>
+      <dt>No drops</dt><dd>The camera is fine. Look at the phone or the Quik app.</dd>
+      <dt>Frequent drops</dt><dd>Suspect the camera's Wi-Fi, a low battery or heat.</dd>
+    </dl>
+  </section>
+  <section>
+    <h2>Which cameras work</h2>
+    <p>The app is built on goproh4, which supports HERO4 cameras. HERO5 Session may work. So far it has been tested only with a simulated camera, so please <a href="https://github.com/umilan/procko/issues">report what happens with yours</a>.</p>
+    <p>This website can't show the video itself. Browsers can't receive the camera's stream directly, so the app runs on your Mac.</p>
+  </section>
+  <section>
+    <footer>GoPro Live v0.1.0. <a href="https://github.com/umilan/procko/tree/gopro-live">Source on GitHub</a>. An independent project, not affiliated with GoPro, Inc.</footer>
+  </section>
+</main>
+<script>
+document.querySelectorAll('.cmd button').forEach((b) => b.onclick = async () => {
+  const pre = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(pre.textContent); b.textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren(pre); b.textContent = 'Selected'; }
+  setTimeout(() => b.textContent = 'Copy', 2000);
+});
+</script>
+</body>
+</html>
