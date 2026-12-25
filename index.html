@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GoPro Live: Session live view on your Mac</title>
-<meta name="description" content="Live view and a record button for GoPro Session cameras, in a browser on your Mac. Reconnects when the video drops.">
+<title>GoPro Live: Session live view on iPhone and Mac</title>
+<meta name="description" content="Live view and a record button for GoPro Session cameras, in a browser on your iPhone or Mac. Reconnects when the video drops.">
 <style>
 :root{--bg:#f3f5f4;--text:#14171a;--muted:#525c63;--line:#c5cdd0;--code:#14171a;--code-text:#eef1f3;--code-hover:#2a3036;--code-active:#404a52;--rec:#b92f2f;--rec-hover:#a02525;--rec-active:#821c1c;--on-rec:#fff;--border:2px solid var(--line)}
 @media(prefers-color-scheme:dark){:root{--bg:#14171a;--text:#eef1f3;--muted:#a5b0b7;--line:#38414a;--code:#23292e;--code-hover:#343c43;--code-active:#465059}}
@@ -19,7 +19,7 @@ a{color:inherit;text-underline-offset:4px;cursor:pointer}a:hover{text-decoration
 .go{display:inline-block;margin-top:8px;padding:8px 24px;line-height:32px;border-radius:8px;background:var(--rec);color:var(--on-rec);font-weight:600;text-decoration:none}
 .go:hover{background:var(--rec-hover)}.go:active{background:var(--rec-active);color:var(--on-rec)}
 :focus-visible{outline:2px solid var(--text);outline-offset:2px}
-figure{margin:0}img{display:block;width:100%;height:auto;border-radius:8px}
+.alt{margin:16px 0 0}figure{margin:0}img{display:block;width:100%;height:auto;border-radius:8px}
 figcaption,footer{color:var(--muted);font-size:14px;line-height:24px}figcaption{margin-top:8px}
 section{margin-top:64px;padding-top:32px;border-top:var(--border)}
 ol{margin:0;padding-left:24px}li{margin-bottom:24px;padding-left:8px}
@@ -36,14 +36,26 @@ dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:16px 24px;
 <main>
   <div class="top">
     <div>
-      <h1>GoPro Session live view on your Mac</h1>
+      <h1>GoPro Session live view on iPhone and Mac</h1>
       <p>GoPro Live shows the camera's picture in your browser, starts and stops recording, and reconnects when the video drops.</p>
-      <a class="go" href="#setup">Set it up</a>
+      <a class="go" href="#iphone-only">Set up on iPhone</a>
+      <p class="alt"><a href="#setup">Set up on a Mac</a></p>
     </div>
     <figure><img src="screenshot.jpg" width="968" height="736" alt="GoPro Live showing a test picture, a stop recording button, and counters for drops, longest gap, stable time and battery"><figcaption>Shown with a simulated camera.</figcaption></figure>
   </div>
+  <section id="iphone-only">
+    <h2>iPhone only, no computer</h2>
+    <p>This is a test version. It runs inside a-Shell, a free app, and hasn't been tried on a real iPhone yet.</p>
+    <ol>
+      <li>Install <a href="https://apps.apple.com/app/id1473805438">a-Shell</a> or the smaller <a href="https://apps.apple.com/app/id1543537943">a-Shell mini</a>.</li>
+      <li>While you are online, open it and download GoPro Live.<div class="cmd"><pre>curl -O https://umilan.github.io/procko/live.py</pre><button>Copy</button></div></li>
+      <li>Close Quik and turn off mobile data. In Settings, join the camera's Wi-Fi.</li>
+      <li>Go back to a-Shell and start it. Allow local network access if iOS asks.<div class="cmd"><pre>python3 live.py</pre><button>Copy</button></div></li>
+    </ol>
+    <p>The camera view opens inside a-Shell. Stay in the app, because iOS pauses it in the background. If there is no picture, press "Copy report" and <a href="https://github.com/umilan/procko/issues">send it here</a>.</p>
+  </section>
   <section id="setup">
-    <h2>Set it up</h2>
+    <h2>Set it up on a Mac</h2>
     <ol>
       <li>While you are online, install Node and FFmpeg with <a href="https://brew.sh">Homebrew</a>.<div class="cmd"><pre>brew install node ffmpeg</pre><button>Copy</button></div></li>
       <li>Get the app. Everything it needs is included, so don't run <code>npm install</code>.<div class="cmd"><pre>git clone -b gopro-live https://github.com/umilan/procko
@@ -54,8 +66,8 @@ cd procko</pre><button>Copy</button></div></li>
     <p>If macOS asks about local network access or incoming connections, allow it.</p>
   </section>
   <section id="iphone">
-    <h2>Watch on your iPhone</h2>
-    <p>Safari can't receive the camera's video itself, so the Mac passes it on. The iPhone stays on your home Wi-Fi.</p>
+    <h2>Watch on an iPhone through the Mac</h2>
+    <p>The Mac passes the video on, so the iPhone stays on your home Wi-Fi.</p>
     <ol>
       <li>Connect the Mac to your router by Ethernet cable, then join the camera's Wi-Fi from the Mac.</li>
       <li>Start the app in iPhone mode and leave the Mac near the camera.<div class="cmd"><pre>node server.js --phone</pre><button>Copy</button></div></li>
@@ -74,10 +86,10 @@ cd procko</pre><button>Copy</button></div></li>
   <section>
     <h2>Which cameras work</h2>
     <p>The app is built on goproh4, which supports HERO4 cameras. HERO5 Session may work. So far it has been tested only with a simulated camera, so please <a href="https://github.com/umilan/procko/issues">report what happens with yours</a>.</p>
-    <p>This website can't show the video itself. Browsers can't receive the camera's stream directly, so the app always needs a Mac.</p>
+    <p>This website can't show the video itself. Browsers can't receive the camera's stream directly, so a small program has to run on your iPhone or Mac.</p>
   </section>
   <section>
-    <footer>GoPro Live v0.2.0. <a href="https://github.com/umilan/procko/tree/gopro-live">Source on GitHub</a>. An independent project, not affiliated with GoPro, Inc.</footer>
+    <footer>GoPro Live v0.3.0. <a href="https://github.com/umilan/procko/tree/gopro-live">Source on GitHub</a>. An independent project, not affiliated with GoPro, Inc.</footer>
   </section>
 </main>
 <script>
