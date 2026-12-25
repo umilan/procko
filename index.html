@@ -53,6 +53,16 @@ cd procko</pre><button>Copy</button></div></li>
     </ol>
     <p>If macOS asks about local network access or incoming connections, allow it.</p>
   </section>
+  <section id="iphone">
+    <h2>Watch on your iPhone</h2>
+    <p>Safari can't receive the camera's video itself, so the Mac passes it on. The iPhone stays on your home Wi-Fi.</p>
+    <ol>
+      <li>Connect the Mac to your router by Ethernet cable, then join the camera's Wi-Fi from the Mac.</li>
+      <li>Start the app in iPhone mode and leave the Mac near the camera.<div class="cmd"><pre>node server.js --phone</pre><button>Copy</button></div></li>
+      <li>On the iPhone, open one of the links that Terminal shows. The link holds a private key, so don't share it.</li>
+    </ol>
+    <p>No cable? Put both the Mac and the iPhone on the camera's Wi-Fi and use the link that starts with 10.5.5. Some cameras may not let two devices reach each other.</p>
+  </section>
   <section>
     <h2>Find out why the preview drops</h2>
     <p>Leave the page open near the camera for 5 to 10 minutes, then check the drop counter.</p>
@@ -64,10 +74,10 @@ cd procko</pre><button>Copy</button></div></li>
   <section>
     <h2>Which cameras work</h2>
     <p>The app is built on goproh4, which supports HERO4 cameras. HERO5 Session may work. So far it has been tested only with a simulated camera, so please <a href="https://github.com/umilan/procko/issues">report what happens with yours</a>.</p>
-    <p>This website can't show the video itself. Browsers can't receive the camera's stream directly, so the app runs on your Mac.</p>
+    <p>This website can't show the video itself. Browsers can't receive the camera's stream directly, so the app always needs a Mac.</p>
   </section>
   <section>
-    <footer>GoPro Live v0.1.0. <a href="https://github.com/umilan/procko/tree/gopro-live">Source on GitHub</a>. An independent project, not affiliated with GoPro, Inc.</footer>
+    <footer>GoPro Live v0.2.0. <a href="https://github.com/umilan/procko/tree/gopro-live">Source on GitHub</a>. An independent project, not affiliated with GoPro, Inc.</footer>
   </section>
 </main>
 <script>
