@@ -3,6 +3,8 @@ process.noDeprecation = true; // goproh4 uses the old Buffer constructor
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
 const { spawn, spawnSync, execFile } = require('child_process');
 const { WebSocketServer } = require('ws');
 const GoPro = require('goproh4');
@@ -10,6 +12,7 @@ const { version } = require('./package.json');
 
 const IP = process.env.GOPRO_IP || '10.5.5.9';
 const PORT = Number(process.env.PORT || 8082);
+const PHONE = process.argv.includes('--phone'); // also serve other devices on the network
 const WIDTH = 848, HEIGHT = 480;
 const DROP_MS = 2500;      // no video for this long counts as a drop
 const RETRY_MS = 6000;     // wait between restart attempts
@@ -114,7 +117,38 @@ async function poll() {
 setInterval(poll, 2000);
 
 const files = { '/': ['index.html', 'text/html; charset=utf-8'], '/jsmpg.js': ['jsmpg.js', 'text/javascript'] };
-const hosts = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
+const localHosts = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
+function lanNames() {
+  if (!PHONE) return [];
+  const ips = Object.values(os.networkInterfaces()).flat().filter((i) => i.family === 'IPv4' && !i.internal).map((i) => i.address);
+  const name = os.hostname().toLowerCase();
+  return [...ips, name.endsWith('.local') ? name : name.split('.')[0] + '.local'];
+}
+const hostOk = (h) => localHosts.includes(h) || lanNames().some((n) => `${n}:${PORT}` === String(h).toLowerCase());
+
+// Other devices need the key from the link. It is kept so a Home Screen icon goes on working.
+let key = '';
+if (PHONE) {
+  const file = path.join(__dirname, '.phone-key');
+  try { key = fs.readFileSync(file, 'utf8').trim(); } catch {}
+  if (!/^[a-z2-9]{10}$/.test(key)) {
+    const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+    key = Array.from({ length: 10 }, () => abc[crypto.randomInt(abc.length)]).join('');
+    fs.writeFileSync(file, key, { mode: 0o600 });
+  }
+}
+const isLocal = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+const same = (a) => key && a.length === key.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(key));
+function allowed(req) {
+  if (!hostOk(req.headers.host)) return false;
+  if (isLocal(req)) return true;
+  const m = /(?:^|;\s*)gplive=([a-z2-9]{10})(?:;|$)/.exec(req.headers.cookie || '');
+  return !!m && same(m[1]);
+}
+function phoneLinks() {
+  // The camera's own 10.5.5.x network goes last: home Wi-Fi is the steadier way in.
+  return lanNames().sort((a, b) => a.startsWith('10.5.5.') - b.startsWith('10.5.5.')).map((n) => `http://${n}:${PORT}/?k=${key}`);
+}
 const actions = {
   start: async () => { await cam.start(); log('Recording started'); },
   stop: async () => { await cam.stop(); log('Recording stopped'); },
@@ -123,12 +157,17 @@ const actions = {
 
 const server = http.createServer(async (req, res) => {
   const json = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
-  if (!hosts.includes(req.headers.host)) return json(403, { error: 'Local use only' });
-  if (req.method === 'GET' && files[req.url]) {
-    res.writeHead(200, { 'Content-Type': files[req.url][1] });
-    return fs.createReadStream(path.join(__dirname, 'client', files[req.url][0])).pipe(res);
+  const [route, query] = req.url.split('?');
+  const k = new URLSearchParams(query).get('k');
+  const viaLink = route === '/' && k && /^[a-z2-9]{10}$/.test(k) && same(k) && hostOk(req.headers.host);
+  if (!viaLink && !allowed(req)) return json(403, { error: 'Open the full phone link shown on the Mac' });
+  if (req.method === 'GET' && files[route]) {
+    const head = { 'Content-Type': files[route][1], 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' };
+    if (viaLink) head['Set-Cookie'] = `gplive=${key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`;
+    res.writeHead(200, head);
+    return fs.createReadStream(path.join(__dirname, 'client', files[route][0])).pipe(res);
   }
-  if (req.method === 'GET' && req.url === '/state') return json(200, state);
+  if (req.method === 'GET' && req.url === '/state') return json(200, isLocal(req) && PHONE ? { ...state, phone: phoneLinks() } : state);
   const m = /^\/do\/(\w+)$/.exec(req.url);
   if (req.method === 'POST' && m && Object.hasOwn(actions, m[1]) && req.headers['x-gopro-live']) {
     try { await actions[m[1]](); await poll(); return json(200, state); }
@@ -138,7 +177,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 const wss = new WebSocketServer({ server, verifyClient: ({ req }) =>
-  hosts.includes(req.headers.host) && hosts.some((h) => req.headers.origin === 'http://' + h) });
+  allowed(req) && req.headers.origin === 'http://' + req.headers.host });
 wss.on('connection', (c) => {
   const h = Buffer.alloc(8); h.write('jsmp'); h.writeUInt16BE(WIDTH, 4); h.writeUInt16BE(HEIGHT, 6);
   c.send(h);
@@ -149,10 +188,15 @@ server.on('error', (e) => {
   console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is busy. Is GoPro Live already running?` : e.message);
   process.exit(1);
 });
-server.listen(PORT, '127.0.0.1', () => {
+server.listen(PORT, PHONE ? '0.0.0.0' : '127.0.0.1', () => {
   const url = `http://localhost:${PORT}`;
   console.log(`GoPro Live v${version}: ${url}  (Ctrl+C to quit)`);
   if (process.platform === 'darwin' && !process.env.NO_OPEN) execFile('open', [url], () => {});
+  if (PHONE) {
+    console.log('On the iPhone, open one of these in Safari:');
+    for (const l of phoneLinks()) console.log('  ' + l);
+    if (process.platform === 'darwin') spawn('caffeinate', ['-i', '-w', String(process.pid)], { stdio: 'ignore' }).on('error', () => {});
+  }
   poll(); restart();
 });
 function quit() { closing = true; if (ffmpeg) ffmpeg.kill('SIGKILL'); process.exit(0); }

@@ -2,13 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GoPro Live">
+<meta name="theme-color" content="#14171a">
 <title>GoPro Live</title>
 <style>
 :root{--bg:#14171a;--panel:#1e2327;--panel-hover:#2a3036;--panel-active:#353d44;--text:#eef1f3;--muted:#9aa5ad;--line:#38414a;--ok:#5fd08a;--bad:#ff8a70;--rec:#c93636;--rec-hover:#d94848;--rec-active:#a82b2b;--border:2px solid var(--line)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/24px system-ui,sans-serif}
-main{max-width:960px;margin:0 auto;padding:16px}
+main{max-width:960px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button{touch-action:manipulation}#phone{margin:0 0 16px;overflow-wrap:anywhere}#phone code{display:block;user-select:all}
 .view{position:relative;background:#000;aspect-ratio:848/480;border-radius:8px;overflow:hidden}
 canvas{width:100%;height:100%;display:block}
 .view p{position:absolute;inset:0;margin:0;padding:24px;display:grid;place-content:center;text-align:center;background:rgb(0 0 0/.72)}
@@ -23,7 +28,8 @@ dl{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:0 0 16px;pad
 dt{color:var(--muted);font-size:14px}dd{margin:0;font-size:24px;line-height:32px;font-variant-numeric:tabular-nums}
 ol{list-style:none;margin:0;padding:0;max-height:192px;overflow:auto;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 #msg{min-height:24px;margin:0 0 8px}footer{color:var(--muted);font-size:14px;margin-top:16px}
-@media(max-width:560px){dl{grid-template-columns:1fr 1fr}#cam{margin-left:0;width:100%}}
+@media(orientation:landscape) and (max-height:480px){main{max-width:calc((100dvh - 96px)*848/480 + 32px)}.bar{margin:8px 0}}
+@media(max-width:560px){.bar button{flex:1;padding:8px 16px}dl{grid-template-columns:1fr 1fr}#cam{margin-left:0;width:100%}}
 </style>
 </head>
 <body>
@@ -41,6 +47,7 @@ ol{list-style:none;margin:0;padding:0;max-height:192px;overflow:auto;color:var(-
     <div><dt>Stable for</dt><dd id="stable">–</dd></div>
     <div><dt>Battery</dt><dd id="bat">–</dd></div>
   </dl>
+  <div id="phone" hidden>On the iPhone, open one of these in Safari:<div id="links"></div></div>
   <ol id="log"></ol>
   <footer>GoPro Live <span id="ver"></span></footer>
 </main>
@@ -68,18 +75,19 @@ function show() {
   $('gap').textContent = s.longestGap.toFixed(1) + ' s';
   $('stable').textContent = s.since ? clock(Date.now() - s.since) : '–';
   $('bat').textContent = s.camera ? (levels[s.battery] || '–') : '–';
+  if (s.phone) { $('phone').hidden = false; const t = s.phone.join(' '); if ($('links').dataset.t !== t) { $('links').dataset.t = t; $('links').replaceChildren(...s.phone.map((u) => { const c = document.createElement('code'); c.textContent = u; return c; })); } }
   $('ver').textContent = 'v' + s.version;
   $('log').replaceChildren(...s.log.map((l) => { const li = document.createElement('li'); li.textContent = new Date(l.t).toLocaleTimeString() + '  ' + l.text; return li; }));
 }
 async function tick() {
   try { s = await (await fetch('state')).json(); show(); }
-  catch { $('wait').style.display = ''; $('wait').textContent = 'GoPro Live is not running. Start it again in Terminal.'; $('rec').disabled = true; }
+  catch { $('wait').style.display = ''; $('wait').textContent = 'Cannot reach GoPro Live on the Mac.'; $('rec').disabled = true; }
 }
 async function act(name) {
   busy = true; $('msg').textContent = ''; $('rec').disabled = true;
   try {
     const r = await fetch('do/' + name, { method: 'POST', headers: { 'X-GoPro-Live': '1' } }), j = await r.json();
-    if (!r.ok) throw new Error(j.error); s = j;
+    if (!r.ok) throw new Error(j.error); s = { ...s, ...j };
   } catch (e) { $('msg').textContent = e.message; }
   busy = false; if (s) show();
 }
